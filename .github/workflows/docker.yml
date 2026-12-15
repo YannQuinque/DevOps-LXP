@@ -1,0 +1,33 @@
+name: Docker CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  IMAGE: yannquinque/devops
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v5
+
+      - name: Vérifier Docker
+        run: docker -v
+
+      - name: Build de l'image
+        run: docker build -t yq-flask tp-flask
+
+      - name: Connexion à Docker Hub
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: echo "$DOCKERHUB_TOKEN" | docker login -u yannquinque --password-stdin
+
+      - name: Tag et push
+        run: |
+          docker tag yq-flask $IMAGE:latest
+          docker tag yq-flask $IMAGE:${{ github.sha }}
+          docker push --all-tags $IMAGE
