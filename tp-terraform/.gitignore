@@ -1,0 +1,12 @@
+# Providers téléchargés par terraform init
+.terraform/
+
+# State : contient les IDs des ressources et le mot de passe SQL en clair
+*.tfstate
+*.tfstate.*
+
+# Plans enregistrés avec plan -out
+tfplan
+
+# Généré par Terraform à chaque apply
+inventory.ini

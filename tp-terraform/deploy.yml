@@ -1,0 +1,59 @@
+- name: Déployer l'application Flask
+  hosts: web
+  become: true
+
+  tasks:
+    - name: Installer Python et pip
+      ansible.builtin.apt:
+        name:
+          - python3
+          - python3-pip
+        state: present
+        update_cache: true
+
+    - name: Installer Flask
+      ansible.builtin.pip:
+        name: flask
+        executable: pip3
+
+    - name: Créer le dossier de l'application
+      ansible.builtin.file:
+        path: /opt/flask-app
+        state: directory
+
+    - name: Copier app.py
+      ansible.builtin.copy:
+        src: app.py
+        dest: /opt/flask-app/app.py
+      notify: Redémarrer Flask
+
+    - name: Créer le service systemd
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/flask-app.service
+        content: |
+          [Unit]
+          Description=Application Flask
+          After=network.target
+
+          [Service]
+          User=azureuser
+          ExecStart=/usr/bin/python3 /opt/flask-app/app.py
+          Restart=always
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Redémarrer Flask
+
+    - name: Démarrer le service au boot
+      ansible.builtin.systemd:
+        name: flask-app
+        state: started
+        enabled: true
+        daemon_reload: true
+
+  handlers:
+    - name: Redémarrer Flask
+      ansible.builtin.systemd:
+        name: flask-app
+        state: restarted
+        daemon_reload: true
